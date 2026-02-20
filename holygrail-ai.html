@@ -1,0 +1,2165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HolyGrail AI — Trading Signals</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg: #060b14;
+    --surface: #0d1525;
+    --surface2: #111d30;
+    --border: #1e3050;
+    --accent: #00e5ff;
+    --accent2: #7c3aed;
+    --green: #00e676;
+    --red: #ff1744;
+    --yellow: #ffd740;
+    --text: #e2eaf5;
+    --muted: #5a7a9a;
+    --glow: 0 0 20px rgba(0,229,255,0.15);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Syne', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200px; left: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,229,255,0.05) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200px; right: -200px;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(124,58,237,0.06) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 40px;
+    background: rgba(13,21,37,0.95);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 100;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'Syne', sans-serif;
+    font-weight: 800; font-size: 1.4rem;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+  }
+
+  .logo-icon {
+    width: 34px; height: 34px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+  }
+
+  .nav-pills {
+    display: flex; gap: 6px;
+  }
+
+  .nav-pill {
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 0.8rem; font-weight: 600;
+    cursor: pointer; border: none;
+    background: transparent;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+
+  .nav-pill.active, .nav-pill:hover {
+    background: rgba(0,229,255,0.1);
+    color: var(--accent);
+  }
+
+  .badge {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    color: #000;
+    font-size: 0.65rem; font-weight: 700;
+    padding: 3px 10px; border-radius: 20px;
+    letter-spacing: 1px;
+  }
+
+  main {
+    position: relative; z-index: 1;
+  }
+
+  .page-header {
+    margin-bottom: 36px;
+  }
+
+  .page-title {
+    font-size: 2.2rem; font-weight: 800;
+    background: linear-gradient(90deg, var(--text), var(--accent));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+
+  .page-sub {
+    color: var(--muted); font-size: 0.9rem;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 32px;
+  }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .stat-card:hover {
+    border-color: var(--accent);
+    box-shadow: var(--glow);
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .stat-card:hover::before { opacity: 1; }
+
+  .stat-label {
+    font-size: 0.72rem; font-weight: 600;
+    color: var(--muted); letter-spacing: 1.2px;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-size: 1.9rem; font-weight: 800;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+
+  .stat-change {
+    font-size: 0.78rem; font-family: 'Space Mono', monospace;
+  }
+
+  .up { color: var(--green); }
+  .down { color: var(--red); }
+  .neutral { color: var(--yellow); }
+
+  .content-grid {
+    display: grid;
+    grid-template-columns: 1fr 400px;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .card-header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .card-title {
+    font-size: 0.95rem; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(1.3); }
+  }
+
+  .filter-row {
+    display: flex; gap: 6px;
+  }
+
+  .filter-btn {
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 0.75rem; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border);
+    background: transparent; color: var(--muted);
+    transition: all 0.2s;
+  }
+
+  .filter-btn.active, .filter-btn:hover {
+    background: var(--accent);
+    color: #000; border-color: var(--accent);
+  }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85rem;
+  }
+
+  thead th {
+    padding: 12px 16px;
+    text-align: left;
+    font-size: 0.7rem; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  thead th.sortable {
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.2s;
+  }
+
+  thead th.sortable:hover { color: var(--accent); }
+
+  thead th.sortable.sort-asc,
+  thead th.sortable.sort-desc { color: var(--accent); }
+
+  .sort-icon {
+    display: inline-flex;
+    flex-direction: column;
+    gap: 1px;
+    margin-left: 5px;
+    vertical-align: middle;
+    opacity: 0.35;
+    transition: opacity 0.2s;
+  }
+
+  th.sortable:hover .sort-icon,
+  th.sort-asc .sort-icon,
+  th.sort-desc .sort-icon { opacity: 1; }
+
+  .sort-icon .arrow-up,
+  .sort-icon .arrow-down {
+    display: block;
+    width: 0; height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+  }
+
+  .sort-icon .arrow-up  { border-bottom: 5px solid var(--muted); }
+  .sort-icon .arrow-down { border-top: 5px solid var(--muted); }
+
+  th.sort-asc  .sort-icon .arrow-up   { border-bottom-color: var(--accent); }
+  th.sort-desc .sort-icon .arrow-down  { border-top-color: var(--accent); }
+  th.sort-asc  .sort-icon .arrow-down { opacity: 0.25; }
+  th.sort-desc .sort-icon .arrow-up   { opacity: 0.25; }
+
+  tbody tr {
+    border-bottom: 1px solid rgba(30,48,80,0.5);
+    transition: background 0.15s;
+    cursor: pointer;
+  }
+
+  tbody tr:hover { background: rgba(0,229,255,0.04); }
+  tbody tr:last-child { border-bottom: none; }
+
+  td {
+    padding: 13px 16px;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  .ticker {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700; font-size: 0.9rem;
+    color: var(--accent);
+  }
+
+  .company {
+    font-size: 0.78rem; color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .signal-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 5px;
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px;
+  }
+
+  .signal-buy {
+    background: rgba(0,230,118,0.12);
+    color: var(--green);
+    border: 1px solid rgba(0,230,118,0.25);
+  }
+
+  .signal-sell {
+    background: rgba(255,23,68,0.12);
+    color: var(--red);
+    border: 1px solid rgba(255,23,68,0.25);
+  }
+
+  .signal-hold {
+    background: rgba(255,215,64,0.12);
+    color: var(--yellow);
+    border: 1px solid rgba(255,215,64,0.25);
+  }
+
+  .confidence-bar {
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .bar-track {
+    width: 80px; height: 5px;
+    background: var(--border); border-radius: 3px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%; border-radius: 3px;
+    transition: width 1s ease;
+  }
+
+  .bar-high { background: linear-gradient(90deg, var(--green), #69f0ae); }
+  .bar-mid { background: linear-gradient(90deg, var(--yellow), #ffe57f); }
+  .bar-low { background: linear-gradient(90deg, var(--red), #ff5252); }
+
+  .conf-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem; color: var(--muted);
+  }
+
+  .price {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+  }
+
+  .return-val {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700;
+    font-size: 0.88rem;
+  }
+
+  .sector-tag {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 8px;
+    font-size: 0.68rem; color: var(--muted);
+  }
+
+  /* CHART CARD */
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .chart-body { padding: 20px; }
+
+  canvas { display: block; }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 12px;
+    padding: 14px 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .legend-item {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 0.75rem; color: var(--muted);
+  }
+
+  .legend-dot {
+    width: 10px; height: 10px; border-radius: 2px;
+  }
+
+  /* Performance mini charts in sidebar */
+  .perf-row {
+    display: flex; flex-direction: column; gap: 14px;
+    padding: 16px 20px;
+  }
+
+  .perf-item {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    transition: border-color 0.2s;
+  }
+
+  .perf-item:hover { border-color: var(--accent); }
+
+  .perf-ticker {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700; font-size: 0.88rem;
+    color: var(--text);
+  }
+
+  .perf-name { font-size: 0.72rem; color: var(--muted); margin-top: 2px; }
+
+  .perf-right { text-align: right; }
+  .perf-ret {
+    font-family: 'Space Mono', monospace;
+    font-weight: 700; font-size: 0.92rem;
+  }
+
+  .perf-date { font-size: 0.68rem; color: var(--muted); margin-top: 2px; }
+
+  .sparkline {
+    display: flex; align-items: flex-end; gap: 2px;
+    height: 28px; padding: 0 12px;
+  }
+
+  .spark-bar {
+    width: 4px; border-radius: 2px 2px 0 0;
+    background: var(--green);
+    opacity: 0.7;
+  }
+
+  /* Pagination */
+  .pagination {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 24px;
+    border-top: 1px solid var(--border);
+    font-size: 0.8rem; color: var(--muted);
+  }
+
+  .page-btns { display: flex; gap: 4px; }
+
+  .page-btn {
+    width: 30px; height: 30px;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: transparent; color: var(--muted);
+    cursor: pointer; font-size: 0.8rem;
+    transition: all 0.2s;
+  }
+
+  .page-btn.active, .page-btn:hover {
+    background: var(--accent); color: #000; border-color: var(--accent);
+  }
+
+  /* Animations */
+  @keyframes fadeSlideIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .animate-in {
+    animation: fadeSlideIn 0.5s ease forwards;
+  }
+
+  .stats-row .stat-card:nth-child(1) { animation: fadeSlideIn 0.4s 0.1s ease both; }
+  .stats-row .stat-card:nth-child(2) { animation: fadeSlideIn 0.4s 0.2s ease both; }
+  .stats-row .stat-card:nth-child(3) { animation: fadeSlideIn 0.4s 0.3s ease both; }
+  .stats-row .stat-card:nth-child(4) { animation: fadeSlideIn 0.4s 0.4s ease both; }
+
+  tbody tr {
+    opacity: 0;
+    animation: fadeSlideIn 0.4s ease forwards;
+  }
+
+  tbody tr:nth-child(1)  { animation-delay: 0.05s; }
+  tbody tr:nth-child(2)  { animation-delay: 0.1s; }
+  tbody tr:nth-child(3)  { animation-delay: 0.15s; }
+  tbody tr:nth-child(4)  { animation-delay: 0.2s; }
+  tbody tr:nth-child(5)  { animation-delay: 0.25s; }
+  tbody tr:nth-child(6)  { animation-delay: 0.3s; }
+  tbody tr:nth-child(7)  { animation-delay: 0.35s; }
+  tbody tr:nth-child(8)  { animation-delay: 0.4s; }
+  tbody tr:nth-child(9)  { animation-delay: 0.45s; }
+  tbody tr:nth-child(10) { animation-delay: 0.5s; }
+
+  .tab-page {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 40px 24px;
+    position: relative; z-index: 1;
+    animation: fadeSlideIn 0.35s ease both;
+  }
+  .detail-panel-wrap {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 24px 32px;
+    position: relative; z-index: 1;
+  }
+
+  .detail-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    max-height: 0;
+    opacity: 0;
+    transition: max-height 0.45s cubic-bezier(0.4,0,0.2,1),
+                opacity 0.3s ease,
+                border-color 0.3s ease,
+                box-shadow 0.3s ease;
+    pointer-events: none;
+  }
+
+  .detail-panel.open {
+    max-height: 420px;
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .detail-panel.buy-panel  { border-color: rgba(0,230,118,0.4); box-shadow: 0 0 30px rgba(0,230,118,0.07); }
+  .detail-panel.sell-panel { border-color: rgba(255,23,68,0.4);  box-shadow: 0 0 30px rgba(255,23,68,0.07);  }
+  .detail-panel.hold-panel { border-color: rgba(255,215,64,0.4); box-shadow: 0 0 30px rgba(255,215,64,0.07); }
+
+  .detail-topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 16px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .detail-identity {
+    display: flex; align-items: center; gap: 14px;
+  }
+
+  .detail-ticker-big {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.5rem; font-weight: 700;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .detail-company-name {
+    font-size: 0.8rem; color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .detail-signal-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 6px 16px; border-radius: 8px;
+    font-size: 0.85rem; font-weight: 800; letter-spacing: 1px;
+  }
+
+  .detail-signal-pill.buy  { background: rgba(0,230,118,0.15); color: var(--green); border: 1px solid rgba(0,230,118,0.35); }
+  .detail-signal-pill.sell { background: rgba(255,23,68,0.15);  color: var(--red);   border: 1px solid rgba(255,23,68,0.35); }
+  .detail-signal-pill.hold { background: rgba(255,215,64,0.15); color: var(--yellow);border: 1px solid rgba(255,215,64,0.35); }
+
+  .detail-meta {
+    display: flex; align-items: center; gap: 20px;
+  }
+
+  .detail-meta-item {
+    text-align: right;
+  }
+
+  .detail-meta-label {
+    font-size: 0.65rem; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+
+  .detail-meta-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.88rem; font-weight: 700;
+    margin-top: 2px;
+  }
+
+  .detail-close {
+    background: transparent; border: 1px solid var(--border);
+    color: var(--muted); cursor: pointer;
+    width: 30px; height: 30px; border-radius: 7px;
+    font-size: 1rem; line-height: 1;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .detail-close:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+  .detail-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 0;
+    padding: 0;
+  }
+
+  .detail-section {
+    padding: 20px 24px;
+    border-right: 1px solid var(--border);
+  }
+
+  .detail-section:last-child { border-right: none; }
+
+  .detail-section-title {
+    font-size: 0.65rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 1.5px;
+    color: var(--muted); margin-bottom: 12px;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .detail-section-title::before {
+    content: '';
+    display: block; width: 12px; height: 2px;
+    background: var(--accent); border-radius: 2px;
+  }
+
+  .detail-section.sell-sec .detail-section-title::before { background: var(--red); }
+  .detail-section.hold-sec .detail-section-title::before { background: var(--yellow); }
+
+  .reason-list {
+    display: flex; flex-direction: column; gap: 9px;
+  }
+
+  .reason-item {
+    display: flex; align-items: flex-start; gap: 9px;
+    font-size: 0.82rem; line-height: 1.5; color: var(--text);
+    opacity: 0;
+    transform: translateX(-8px);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+
+  .detail-panel.open .reason-item { opacity: 1; transform: translateX(0); }
+  .detail-panel.open .reason-item:nth-child(1) { transition-delay: 0.12s; }
+  .detail-panel.open .reason-item:nth-child(2) { transition-delay: 0.2s; }
+  .detail-panel.open .reason-item:nth-child(3) { transition-delay: 0.28s; }
+  .detail-panel.open .reason-item:nth-child(4) { transition-delay: 0.36s; }
+
+  .reason-icon {
+    width: 18px; height: 18px; border-radius: 4px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem;
+  }
+
+  .ri-buy  { background: rgba(0,230,118,0.15); color: var(--green); }
+  .ri-sell { background: rgba(255,23,68,0.15);  color: var(--red); }
+  .ri-hold { background: rgba(255,215,64,0.15); color: var(--yellow); }
+  .ri-risk { background: rgba(90,122,154,0.2);  color: var(--muted); }
+
+  .risk-tag {
+    display: inline-block;
+    padding: 3px 9px; border-radius: 5px;
+    font-size: 0.7rem; font-weight: 700;
+    margin-bottom: 8px;
+  }
+
+  .risk-low    { background: rgba(0,230,118,0.12); color: var(--green); }
+  .risk-medium { background: rgba(255,215,64,0.12); color: var(--yellow); }
+  .risk-high   { background: rgba(255,23,68,0.12);  color: var(--red); }
+
+  .ai-summary {
+    font-size: 0.8rem; line-height: 1.65;
+    color: #8ba9c5;
+    opacity: 0;
+    transition: opacity 0.4s ease 0.3s;
+  }
+
+  .detail-panel.open .ai-summary { opacity: 1; }
+
+  tbody tr.active-row { background: rgba(0,229,255,0.06); }
+
+  @media (max-width: 900px) {
+    .content-grid { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    header { padding: 14px 20px; }
+    main { padding: 24px 16px; }
+    .detail-body { grid-template-columns: 1fr; }
+    .detail-section { border-right: none; border-bottom: 1px solid var(--border); }
+    .detail-topbar { flex-wrap: wrap; gap: 10px; }
+    .detail-meta { flex-wrap: wrap; }
+  }
+  /* ── WHALES TAB ──────────────────────────────────────────────────── */
+  .whale-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 28px;
+  }
+
+  @media (max-width: 1100px) { .whale-grid { grid-template-columns: repeat(2,1fr); } }
+  @media (max-width: 660px)  { .whale-grid { grid-template-columns: 1fr; } }
+
+  .whale-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.25s, box-shadow 0.25s, transform 0.2s;
+  }
+
+  .whale-card:hover {
+    border-color: var(--accent);
+    box-shadow: var(--glow);
+    transform: translateY(-2px);
+  }
+
+  .whale-card.active-whale {
+    border-color: var(--accent);
+    box-shadow: 0 0 28px rgba(0,229,255,0.18);
+  }
+
+  .whale-card-top {
+    display: flex; align-items: center; gap: 12px;
+    padding: 16px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .whale-avatar {
+    width: 42px; height: 42px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.2rem; font-weight: 800; flex-shrink: 0;
+    border: 2px solid var(--border);
+  }
+
+  .whale-name {
+    font-size: 0.88rem; font-weight: 700; line-height: 1.2;
+  }
+
+  .whale-fund {
+    font-size: 0.7rem; color: var(--muted); margin-top: 2px;
+  }
+
+  .whale-aum {
+    margin-left: auto; text-align: right; flex-shrink: 0;
+  }
+
+  .whale-aum-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.88rem; font-weight: 700; color: var(--accent);
+  }
+
+  .whale-aum-label {
+    font-size: 0.62rem; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 0.8px;
+  }
+
+  .whale-holdings {
+    padding: 10px 0;
+  }
+
+  .whale-holding-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 7px 18px;
+    transition: background 0.15s;
+  }
+
+  .whale-holding-row:hover { background: rgba(0,229,255,0.04); }
+
+  .whale-holding-left { display: flex; align-items: center; gap: 10px; }
+
+  .whale-rank {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem; color: var(--muted); width: 16px; text-align: right;
+  }
+
+  .whale-hticker {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.82rem; font-weight: 700; color: var(--text); min-width: 52px;
+  }
+
+  .whale-hname {
+    font-size: 0.72rem; color: var(--muted);
+  }
+
+  .whale-holding-right { display: flex; align-items: center; gap: 12px; }
+
+  .whale-weight {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem; color: var(--muted); min-width: 38px; text-align: right;
+  }
+
+  .whale-last-buy {
+    font-size: 0.68rem; padding: 2px 7px; border-radius: 4px;
+    border: 1px solid var(--border); color: var(--muted);
+    white-space: nowrap;
+  }
+
+  .whale-last-buy.buy-action  { border-color: rgba(0,230,118,0.3); color: var(--green); background: rgba(0,230,118,0.07); }
+  .whale-last-buy.sell-action { border-color: rgba(255,23,68,0.3);  color: var(--red);   background: rgba(255,23,68,0.07);  }
+  .whale-last-buy.hold-action { border-color: rgba(255,215,64,0.3); color: var(--yellow);background: rgba(255,215,64,0.07); }
+
+  /* consensus heatmap table */
+  .consensus-wrap {
+    margin-bottom: 28px;
+  }
+
+  .heatmap-cell {
+    padding: 8px 12px;
+    text-align: center;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.78rem; font-weight: 700;
+    border-radius: 5px;
+  }
+
+  .heat-5 { background: rgba(0,230,118,0.25); color: var(--green); }
+  .heat-4 { background: rgba(0,230,118,0.14); color: #69f0ae; }
+  .heat-3 { background: rgba(255,215,64,0.12); color: var(--yellow); }
+  .heat-2 { background: rgba(255,23,68,0.10); color: #ff5252; }
+  .heat-1 { background: rgba(255,23,68,0.22); color: var(--red); }
+  .heat-0 { color: var(--muted); }
+
+  .whale-filter-row {
+    display: flex; gap: 8px; flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .whale-filter-btn {
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px 14px; border-radius: 20px;
+    font-size: 0.75rem; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border);
+    background: transparent; color: var(--muted);
+    transition: all 0.2s;
+  }
+
+  .whale-filter-btn.active, .whale-filter-btn:hover {
+    background: rgba(0,229,255,0.1);
+    color: var(--accent); border-color: var(--accent);
+  }
+
+  .whale-dot {
+    width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    HolyGrail<span style="color:var(--muted);font-weight:400;"> AI</span>
+  </div>
+  <nav class="nav-pills">
+    <button class="nav-pill active" onclick="switchTab('signals', this)">Signals</button>
+    <button class="nav-pill" onclick="switchTab('portfolio', this)">Portfolio</button>
+    <button class="nav-pill" onclick="switchTab('backtest', this)">Backtest</button>
+    <button class="nav-pill" onclick="switchTab('watchlist', this)">Watchlist</button>
+    <button class="nav-pill" onclick="switchTab('whales', this)">🐋 Whales</button>
+  </nav>
+  <span class="badge">AI LIVE</span>
+</header>
+
+<main id="tabContent">
+<!-- ══ SIGNALS TAB ══════════════════════════════════════════════════════ -->
+<div id="tab-signals" class="tab-page">
+  <div class="page-header animate-in">
+    <div class="page-title">HolyGrail AI Signals</div>
+    <div class="page-sub">// Real-time AI-generated buy/sell signals · Updated 2 min ago</div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">Win Rate (30D)</div>
+      <div class="stat-value up">74.2%</div>
+      <div class="stat-change up">▲ +3.1% vs last month</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Avg. Return / Signal</div>
+      <div class="stat-value up">+8.47%</div>
+      <div class="stat-change up">▲ +1.2% vs last month</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Active Signals</div>
+      <div class="stat-value neutral">38</div>
+      <div class="stat-change neutral">● 12 new today</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Portfolio Alpha</div>
+      <div class="stat-value up">+21.3%</div>
+      <div class="stat-change up">▲ vs S&amp;P 500 YTD</div>
+    </div>
+  </div>
+
+  <div class="content-grid">
+    <!-- MAIN TABLE — full width -->
+    <div class="card" style="grid-column: 1 / -1;">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="dot"></span>
+          Live Signals Feed
+        </div>
+        <div class="filter-row">
+          <button class="filter-btn active" onclick="filterSignals('ALL', this)">All</button>
+          <button class="filter-btn" onclick="filterSignals('BUY', this)">Buy</button>
+          <button class="filter-btn" onclick="filterSignals('SELL', this)">Sell</button>
+          <button class="filter-btn" onclick="filterSignals('HOLD', this)">Hold</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="signalTable">
+          <thead>
+            <tr>
+              <th class="sortable" onclick="sortBy('ticker', this)">Ticker <span class="sort-icon"><span class="arrow-up"></span><span class="arrow-down"></span></span></th>
+              <th class="sortable" onclick="sortBy('signal', this)">Signal <span class="sort-icon"><span class="arrow-up"></span><span class="arrow-down"></span></span></th>
+              <th class="sortable" onclick="sortBy('conf', this)">Confidence <span class="sort-icon"><span class="arrow-up"></span><span class="arrow-down"></span></span></th>
+              <th class="sortable" onclick="sortBy('entry', this)">Entry Price <span class="sort-icon"><span class="arrow-up"></span><span class="arrow-down"></span></span></th>
+              <th>Target</th>
+              <th>Stop Loss</th>
+              <th>Return</th>
+              <th>Sector</th>
+              <th>Updated</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+      <div class="pagination">
+        <span id="pageInfo">Showing 1–10 of 38 signals</span>
+        <div class="page-btns">
+          <button class="page-btn active">1</button>
+          <button class="page-btn">2</button>
+          <button class="page-btn">3</button>
+          <button class="page-btn">4</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- CHART CARD -->
+    <div class="chart-card">
+      <div class="card-header">
+        <div class="card-title">
+          <span class="dot" style="background:var(--accent2)"></span>
+          Signal Performance (<span id="chartPeriodLabel">90D</span>)
+        </div>
+        <div class="filter-row" id="chartFilterRow">
+          <button class="filter-btn active" onclick="switchChartPeriod(90, this)">90D</button>
+          <button class="filter-btn" onclick="switchChartPeriod(365, this)">1Y</button>
+        </div>
+      </div>
+      <div class="chart-body">
+        <canvas id="perfChart" width="360" height="220"></canvas>
+      </div>
+      <div class="legend">
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>HolyGrail AI</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--accent2)"></div>S&amp;P 500</div>
+        <div class="legend-item"><div class="legend-dot" style="background:var(--muted)"></div>Buy &amp; Hold</div>
+      </div>
+    </div>
+
+    <!-- TOP PERFORMERS -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">🏆 Top Performers</div>
+      </div>
+      <div class="perf-row" id="topPerf"></div>
+    </div>
+
+  </div>
+</div><!-- end tab-signals -->
+
+<!-- ══ PORTFOLIO TAB ════════════════════════════════════════════════════ -->
+<div id="tab-portfolio" class="tab-page" style="display:none">
+  <div class="page-header animate-in">
+    <div class="page-title">My Portfolio</div>
+    <div class="page-sub">// AI-tracked positions &amp; P&amp;L · Last sync 5 min ago</div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Total Value</div><div class="stat-value up">$142,380</div><div class="stat-change up">▲ +$8,240 today</div></div>
+    <div class="stat-card"><div class="stat-label">Unrealised P&amp;L</div><div class="stat-value up">+$24,510</div><div class="stat-change up">▲ +20.8% overall</div></div>
+    <div class="stat-card"><div class="stat-label">Open Positions</div><div class="stat-value neutral">9</div><div class="stat-change neutral">● 2 added this week</div></div>
+    <div class="stat-card"><div class="stat-label">Day P&amp;L</div><div class="stat-value up">+$1,840</div><div class="stat-change up">▲ +1.31% today</div></div>
+  </div>
+
+  <div class="card" style="margin-bottom:24px">
+    <div class="card-header"><div class="card-title"><span class="dot"></span>Open Positions</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Ticker</th><th>Qty</th><th>Avg Cost</th><th>Current Price</th><th>Market Value</th><th>P&amp;L</th><th>P&amp;L %</th><th>AI Signal</th>
+        </tr></thead>
+        <tbody>
+          <tr><td><div class="ticker">NVDA</div><div class="company">NVIDIA Corp</div></td><td>12</td><td class="price">$720.50</td><td class="price">$875.20</td><td class="price">$10,502</td><td class="up">+$1,856</td><td class="return-val up">+21.5%</td><td><span class="signal-badge signal-buy">▲ BUY</span></td></tr>
+          <tr><td><div class="ticker">META</div><div class="company">Meta Platforms</div></td><td>8</td><td class="price">$430.00</td><td class="price">$506.20</td><td class="price">$4,050</td><td class="up">+$609</td><td class="return-val up">+17.7%</td><td><span class="signal-badge signal-buy">▲ BUY</span></td></tr>
+          <tr><td><div class="ticker">AMZN</div><div class="company">Amazon</div></td><td>15</td><td class="price">$160.20</td><td class="price">$183.60</td><td class="price">$2,754</td><td class="up">+$351</td><td class="return-val up">+14.6%</td><td><span class="signal-badge signal-buy">▲ BUY</span></td></tr>
+          <tr><td><div class="ticker">TSLA</div><div class="company">Tesla Inc</div></td><td>20</td><td class="price">$210.00</td><td class="price">$245.80</td><td class="price">$4,916</td><td class="up">+$716</td><td class="return-val up">+17.0%</td><td><span class="signal-badge signal-buy">▲ BUY</span></td></tr>
+          <tr><td><div class="ticker">AAPL</div><div class="company">Apple Inc</div></td><td>25</td><td class="price">$175.00</td><td class="price">$189.45</td><td class="price">$4,736</td><td class="up">+$361</td><td class="return-val up">+8.3%</td><td><span class="signal-badge signal-hold">● HOLD</span></td></tr>
+          <tr><td><div class="ticker">BABA</div><div class="company">Alibaba Group</div></td><td>30</td><td class="price">$90.00</td><td class="price">$78.50</td><td class="price">$2,355</td><td class="down">-$345</td><td class="return-val down">-12.8%</td><td><span class="signal-badge signal-sell">▼ SELL</span></td></tr>
+          <tr><td><div class="ticker">AMD</div><div class="company">Advanced Micro</div></td><td>18</td><td class="price">$130.00</td><td class="price">$162.40</td><td class="price">$2,923</td><td class="up">+$583</td><td class="return-val up">+24.9%</td><td><span class="signal-badge signal-buy">▲ BUY</span></td></tr>
+          <tr><td><div class="ticker">MSFT</div><div class="company">Microsoft</div></td><td>6</td><td class="price">$390.00</td><td class="price">$415.30</td><td class="price">$2,492</td><td class="up">+$152</td><td class="return-val up">+6.5%</td><td><span class="signal-badge signal-hold">● HOLD</span></td></tr>
+          <tr><td><div class="ticker">JPM</div><div class="company">JPMorgan Chase</div></td><td>10</td><td class="price">$188.00</td><td class="price">$196.80</td><td class="price">$1,968</td><td class="up">+$88</td><td class="return-val up">+4.7%</td><td><span class="signal-badge signal-hold">● HOLD</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="card-title">📊 Portfolio Allocation</div></div>
+    <div style="padding:20px;display:flex;gap:32px;align-items:center;flex-wrap:wrap">
+      <canvas id="allocChart" width="200" height="200" style="max-width:200px"></canvas>
+      <div style="display:flex;flex-direction:column;gap:10px;flex:1">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)"><span style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:2px;background:#00e5ff;display:inline-block"></span>Technology</span><span class="price">48%</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)"><span style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:2px;background:#7c3aed;display:inline-block"></span>EV / Auto</span><span class="price">19%</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)"><span style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:2px;background:#00e676;display:inline-block"></span>E-Commerce</span><span class="price">18%</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)"><span style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:2px;background:#ffd740;display:inline-block"></span>Financials</span><span class="price">8%</span></div>
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface2);border-radius:8px;border:1px solid var(--border)"><span style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:2px;background:#ff1744;display:inline-block"></span>Social Media</span><span class="price">7%</span></div>
+      </div>
+    </div>
+  </div>
+</div><!-- end tab-portfolio -->
+
+<!-- ══ BACKTEST TAB ══════════════════════════════════════════════════════ -->
+<div id="tab-backtest" class="tab-page" style="display:none">
+  <div class="page-header animate-in">
+    <div class="page-title">Strategy Backtest</div>
+    <div class="page-sub">// Historical signal performance simulation · 2020 – 2025</div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Total Return</div><div class="stat-value up">+312.4%</div><div class="stat-change up">▲ vs S&P +98.3%</div></div>
+    <div class="stat-card"><div class="stat-label">Sharpe Ratio</div><div class="stat-value up">2.41</div><div class="stat-change up">▲ Excellent risk-adj.</div></div>
+    <div class="stat-card"><div class="stat-label">Max Drawdown</div><div class="stat-value down">-18.7%</div><div class="stat-change neutral">● Oct 2022 dip</div></div>
+    <div class="stat-card"><div class="stat-label">Win Rate</div><div class="stat-value up">73.8%</div><div class="stat-change up">▲ 5Y avg</div></div>
+  </div>
+
+  <div class="content-grid">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot" style="background:var(--accent2)"></span>Cumulative Returns — <span id="backtestPeriodLabel">5Y Backtest</span></div>
+        <div class="filter-row" id="backtestFilterRow">
+          <button class="filter-btn active" onclick="switchBacktestPeriod(5, this)">5Y</button>
+          <button class="filter-btn" onclick="switchBacktestPeriod(3, this)">3Y</button>
+          <button class="filter-btn" onclick="switchBacktestPeriod(1, this)">1Y</button>
+        </div>
+      </div>
+      <div style="padding:20px"><canvas id="backtestChart" width="600" height="280"></canvas></div>
+      <div id="backtestMiniStats"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title">📋 Backtest Parameters</div></div>
+      <div style="padding:20px;display:flex;flex-direction:column;gap:12px">
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:0.85rem"><span style="color:var(--muted)">Start Date</span><span class="price">Jan 01, 2020</span></div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:0.85rem"><span style="color:var(--muted)">End Date</span><span class="price">Feb 19, 2025</span></div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:0.85rem"><span style="color:var(--muted)">Initial Capital</span><span class="price">$100,000</span></div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:0.85rem"><span style="color:var(--muted)">Position Size</span><span class="price">5% per signal</span></div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:0.85rem"><span style="color:var(--muted)">Stop Loss</span><span class="price">-8%</span></div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:0.85rem"><span style="color:var(--muted)">Take Profit</span><span class="price">+20%</span></div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border);font-size:0.85rem"><span style="color:var(--muted)">Total Trades</span><span class="price">847</span></div>
+        <div style="display:flex;justify-content:space-between;padding:10px 0;font-size:0.85rem"><span style="color:var(--muted)">Final Portfolio</span><span class="price up">$412,400</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:24px">
+    <div class="card-header"><div class="card-title">📆 Annual Performance Breakdown</div></div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Year</th><th>HolyGrail AI</th><th>S&amp;P 500</th><th>Alpha</th><th>Win Rate</th><th>Trades</th><th>Best Trade</th><th>Worst Trade</th></tr></thead>
+        <tbody>
+          <tr><td class="price">2020</td><td class="return-val up">+68.4%</td><td class="return-val up">+16.3%</td><td class="up">+52.1%</td><td>78%</td><td>142</td><td class="up">+84% NVDA</td><td class="down">-22% BA</td></tr>
+          <tr><td class="price">2021</td><td class="return-val up">+94.2%</td><td class="return-val up">+26.9%</td><td class="up">+67.3%</td><td>81%</td><td>198</td><td class="up">+210% TSLA</td><td class="down">-18% BABA</td></tr>
+          <tr><td class="price">2022</td><td class="return-val down">-14.3%</td><td class="return-val down">-19.4%</td><td class="up">+5.1%</td><td>58%</td><td>176</td><td class="up">+42% XOM</td><td class="down">-38% META</td></tr>
+          <tr><td class="price">2023</td><td class="return-val up">+87.6%</td><td class="return-val up">+24.2%</td><td class="up">+63.4%</td><td>76%</td><td>186</td><td class="up">+239% NVDA</td><td class="down">-14% PYPL</td></tr>
+          <tr><td class="price">2024</td><td class="return-val up">+52.1%</td><td class="return-val up">+23.3%</td><td class="up">+28.8%</td><td>74%</td><td>145</td><td class="up">+98% AMD</td><td class="down">-16% INTC</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div><!-- end tab-backtest -->
+
+<!-- ══ WATCHLIST TAB ═════════════════════════════════════════════════════ -->
+<div id="tab-watchlist" class="tab-page" style="display:none">
+  <div class="page-header animate-in">
+    <div class="page-title">Watchlist</div>
+    <div class="page-sub">// Stocks on your radar — AI monitoring 24/7</div>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Watching</div><div class="stat-value neutral">12</div><div class="stat-change neutral">● 3 near signal trigger</div></div>
+    <div class="stat-card"><div class="stat-label">Avg AI Score</div><div class="stat-value up">78.4</div><div class="stat-change up">▲ High conviction list</div></div>
+    <div class="stat-card"><div class="stat-label">Alerts Today</div><div class="stat-value neutral">4</div><div class="stat-change neutral">● 1 new BUY trigger</div></div>
+    <div class="stat-card"><div class="stat-label">Top Mover</div><div class="stat-value up">PLTR</div><div class="stat-change up">▲ +8.2% today</div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title"><span class="dot" style="background:var(--yellow)"></span>Monitored Stocks</div>
+      <button class="filter-btn active" style="cursor:default">+ Add Ticker</button>
+    </div>
+    <div class="table-wrap">
+      <table id="watchlistTable">
+        <thead>
+          <tr>
+            <th class="sortable" id="wl-th-ticker" onclick="sortWatchlist(this, 'ticker')" style="cursor:pointer;user-select:none;transition:color 0.2s">
+              Ticker
+              <span class="sort-icon"><span class="arrow-up"></span><span class="arrow-down"></span></span>
+            </th>
+            <th>Price</th>
+            <th>24h Change</th>
+            <th class="sortable" id="wl-th-score" onclick="sortWatchlist(this, 'score')" style="cursor:pointer;user-select:none;transition:color 0.2s">
+              AI Score
+              <span class="sort-icon"><span class="arrow-up"></span><span class="arrow-down"></span></span>
+            </th>
+            <th>Status</th>
+            <th>Alert Trigger</th>
+            <th>Added</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="watchlistBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div><!-- end tab-watchlist -->
+
+<!-- ══ WHALES TAB ════════════════════════════════════════════════════════ -->
+<div id="tab-whales" class="tab-page" style="display:none">
+  <div class="page-header animate-in">
+    <div class="page-title">🐋 Whale Tracker</div>
+    <div class="page-sub">// 13F filings · Top holdings &amp; latest moves from the world's best investors</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-row">
+    <div class="stat-card"><div class="stat-label">Whales Tracked</div><div class="stat-value neutral">9</div><div class="stat-change neutral">● Q4 2024 filings</div></div>
+    <div class="stat-card"><div class="stat-label">Combined AUM</div><div class="stat-value up">$312B</div><div class="stat-change up">▲ +$18B vs Q3</div></div>
+    <div class="stat-card"><div class="stat-label">Most Bought</div><div class="stat-value" style="color:var(--accent);font-size:1.4rem">AAPL</div><div class="stat-change up">▲ 5 of 9 whales hold</div></div>
+    <div class="stat-card"><div class="stat-label">Consensus BUY</div><div class="stat-value up">OXY</div><div class="stat-change up">▲ New buys Q4 2024</div></div>
+  </div>
+
+  <!-- Whale filter pills -->
+  <div class="whale-filter-row" id="whaleFilterRow">
+    <button class="whale-filter-btn active" onclick="filterWhales('all', this)">All Whales</button>
+    <button class="whale-filter-btn" onclick="filterWhales('buffett', this)"><span class="whale-dot" style="background:#f59e0b"></span>Buffett</button>
+    <button class="whale-filter-btn" onclick="filterWhales('icahn', this)"><span class="whale-dot" style="background:#ef4444"></span>Icahn</button>
+    <button class="whale-filter-btn" onclick="filterWhales('ackman', this)"><span class="whale-dot" style="background:#8b5cf6"></span>Ackman</button>
+    <button class="whale-filter-btn" onclick="filterWhales('klarman', this)"><span class="whale-dot" style="background:#06b6d4"></span>Klarman</button>
+    <button class="whale-filter-btn" onclick="filterWhales('marks', this)"><span class="whale-dot" style="background:#10b981"></span>Marks</button>
+    <button class="whale-filter-btn" onclick="filterWhales('tepper', this)"><span class="whale-dot" style="background:#f43f5e"></span>Tepper</button>
+    <button class="whale-filter-btn" onclick="filterWhales('loeb', this)"><span class="whale-dot" style="background:#3b82f6"></span>Loeb</button>
+    <button class="whale-filter-btn" onclick="filterWhales('peltz', this)"><span class="whale-dot" style="background:#a3e635"></span>Peltz</button>
+    <button class="whale-filter-btn" onclick="filterWhales('mandel', this)"><span class="whale-dot" style="background:#fb923c"></span>Mandel</button>
+  </div>
+
+  <!-- Whale cards grid -->
+  <div class="whale-grid" id="whaleGrid"></div>
+
+  <!-- Consensus top 10 table -->
+  <div class="card consensus-wrap">
+    <div class="card-header">
+      <div class="card-title"><span class="dot"></span>Whale Consensus — Top 10 Most Held Stocks</div>
+      <span style="font-size:0.72rem;color:var(--muted)">Based on Q4 2024 13F filings</span>
+    </div>
+    <div class="table-wrap">
+      <table id="consensusTable">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Ticker</th>
+            <th>Company</th>
+            <th>Whale Count</th>
+            <th>Who Holds It</th>
+            <th>Avg Portfolio Weight</th>
+            <th>Last Buy</th>
+            <th>Consensus Signal</th>
+          </tr>
+        </thead>
+        <tbody id="consensusBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div><!-- end tab-whales -->
+
+</main>
+
+<!-- DETAIL PANEL (below main content) -->
+<div class="detail-panel-wrap">
+  <div class="detail-panel" id="detailPanel">
+
+    <!-- Top bar: ticker + signal + meta + close -->
+    <div class="detail-topbar">
+      <div class="detail-identity">
+        <div>
+          <div class="detail-ticker-big" id="dpTicker">—</div>
+          <div class="detail-company-name" id="dpCompany"></div>
+        </div>
+        <span class="detail-signal-pill" id="dpSignalPill"></span>
+      </div>
+      <div class="detail-meta">
+        <div class="detail-meta-item">
+          <div class="detail-meta-label">Confidence</div>
+          <div class="detail-meta-value" id="dpConf">—</div>
+        </div>
+        <div class="detail-meta-item">
+          <div class="detail-meta-label">Entry</div>
+          <div class="detail-meta-value" id="dpEntry">—</div>
+        </div>
+        <div class="detail-meta-item">
+          <div class="detail-meta-label">Target</div>
+          <div class="detail-meta-value" id="dpTarget">—</div>
+        </div>
+        <div class="detail-meta-item">
+          <div class="detail-meta-label">Est. Return</div>
+          <div class="detail-meta-value" id="dpRet">—</div>
+        </div>
+        <div class="detail-meta-item">
+          <div class="detail-meta-label">Sector</div>
+          <div class="detail-meta-value" id="dpSector" style="font-family:'Syne',sans-serif;font-size:0.8rem">—</div>
+        </div>
+      </div>
+      <button class="detail-close" onclick="closeDetail()" title="Close">✕</button>
+    </div>
+
+    <!-- Body: 3 columns -->
+    <div class="detail-body">
+      <div class="detail-section" id="dpCol1">
+        <div class="detail-section-title" id="dpCol1Title">Key Drivers</div>
+        <div class="reason-list" id="dpReasons"></div>
+      </div>
+      <div class="detail-section" id="dpCol2">
+        <div class="detail-section-title">Risk Assessment</div>
+        <div id="dpRisk"></div>
+      </div>
+      <div class="detail-section" id="dpCol3">
+        <div class="detail-section-title">AI Summary</div>
+        <div class="ai-summary" id="dpSummary"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+(function() {
+
+// ── WATCHLIST ─────────────────────────────────────────────────────────────────
+const watchlistData = [
+  { ticker:'PLTR', company:'Palantir Technologies', price:'$134.60', change:'-1.6%',  changeUp:false, score:92, scoreColor:'var(--green)',  status:'Near BUY',  statusClass:'signal-buy',  statusIcon:'▲', trigger:'Break $145.00',      added:'Feb 10' },
+  { ticker:'SMCI', company:'Super Micro Computer',  price:'$30.82',  change:'+3.7%',  changeUp:true,  score:87, scoreColor:'var(--green)',  status:'Watching',  statusClass:'signal-buy',  statusIcon:'▲', trigger:'Break $35.00',       added:'Feb 12' },
+  { ticker:'ARM',  company:'Arm Holdings',          price:'$127.24', change:'+0.3%',  changeUp:true,  score:83, scoreColor:'var(--green)',  status:'Watching',  statusClass:'signal-hold', statusIcon:'●', trigger:'Break $140.00',      added:'Feb 14' },
+  { ticker:'MSTR', company:'Strategy Inc',          price:'$132.82', change:'-2.1%',  changeUp:false, score:71, scoreColor:'var(--yellow)', status:'Monitoring',statusClass:'signal-hold', statusIcon:'●', trigger:'Hold $120 support',  added:'Jan 28' },
+  { ticker:'COIN', company:'Coinbase Global',       price:'$164.37', change:'-1.9%',  changeUp:false, score:68, scoreColor:'var(--yellow)', status:'Monitoring',statusClass:'signal-hold', statusIcon:'●', trigger:'Break $180.00',       added:'Jan 30' },
+  { ticker:'IONQ', company:'IonQ Inc',              price:'$32.85',  change:'+2.7%',  changeUp:true,  score:79, scoreColor:'var(--green)',  status:'Near BUY',  statusClass:'signal-buy',  statusIcon:'▲', trigger:'Break $38.00',        added:'Feb 05' },
+  { ticker:'SNOW', company:'Snowflake Inc',         price:'$179.20', change:'-0.3%',  changeUp:false, score:62, scoreColor:'var(--muted)',  status:'Caution',   statusClass:'signal-sell', statusIcon:'▼', trigger:'Hold $170 support',   added:'Feb 01' },
+];
+
+let wlSortCol = null;
+let wlSortDir = 'asc';
+
+function renderWatchlist(data) {
+  const tbody = document.getElementById('watchlistBody');
+  if (!tbody) return;
+  tbody.innerHTML = '';
+  data.forEach(s => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div class="ticker">${s.ticker}</div><div class="company">${s.company}</div></td>
+      <td class="price">${s.price}</td>
+      <td class="return-val ${s.changeUp ? 'up' : 'down'}">${s.change}</td>
+      <td><span style="color:${s.scoreColor};font-family:'Space Mono',monospace;font-weight:700">${s.score}</span></td>
+      <td><span class="signal-badge ${s.statusClass}">${s.statusIcon} ${s.status}</span></td>
+      <td style="font-size:0.75rem;color:var(--muted)">${s.trigger}</td>
+      <td style="font-size:0.75rem;color:var(--muted)">${s.added}</td>
+      <td><span class="sector-tag" style="cursor:pointer">🔔 Alert</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function sortWatchlist(th, col) {
+  if (wlSortCol === col) {
+    wlSortDir = wlSortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    wlSortCol = col;
+    wlSortDir = 'asc';
+  }
+
+  document.querySelectorAll('#watchlistTable thead th.sortable').forEach(h => {
+    h.classList.remove('sort-asc', 'sort-desc');
+  });
+  th.classList.add(wlSortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+
+  const sorted = [...watchlistData].sort((a, b) => {
+    if (col === 'ticker') {
+      return wlSortDir === 'asc'
+        ? a.ticker.localeCompare(b.ticker)
+        : b.ticker.localeCompare(a.ticker);
+    }
+    if (col === 'score') {
+      return wlSortDir === 'asc' ? a.score - b.score : b.score - a.score;
+    }
+    return 0;
+  });
+
+  renderWatchlist(sorted);
+}
+
+  function init() {
+
+const signals = [
+  { ticker:'NVDA', company:'NVIDIA Corp',    signal:'BUY',  conf:94, entry:187.71, target:215.00, stopLoss:170.00, ret:'+14.5%', sector:'Technology',    updated:'2m ago' },
+  { ticker:'AAPL', company:'Apple Inc',      signal:'HOLD', conf:71, entry:263.18, target:275.00, stopLoss:248.00, ret:'+4.5%',  sector:'Technology',    updated:'5m ago' },
+  { ticker:'TSLA', company:'Tesla Inc',      signal:'BUY',  conf:82, entry:411.71, target:470.00, stopLoss:375.00, ret:'+14.2%', sector:'EV/Auto',       updated:'8m ago' },
+  { ticker:'AMZN', company:'Amazon',         signal:'BUY',  conf:88, entry:205.21, target:235.00, stopLoss:188.00, ret:'+14.5%', sector:'E-Commerce',    updated:'11m ago' },
+  { ticker:'MSFT', company:'Microsoft',      signal:'HOLD', conf:66, entry:403.02, target:420.00, stopLoss:382.00, ret:'+4.2%',  sector:'Technology',    updated:'14m ago' },
+  { ticker:'META', company:'Meta Platforms', signal:'BUY',  conf:91, entry:643.75, target:730.00, stopLoss:595.00, ret:'+13.4%', sector:'Social Media',  updated:'18m ago' },
+  { ticker:'GOOGL',company:'Alphabet Inc',   signal:'BUY',  conf:79, entry:302.02, target:345.00, stopLoss:278.00, ret:'+14.2%', sector:'Technology',    updated:'22m ago' },
+  { ticker:'AMD',  company:'Advanced Micro', signal:'BUY',  conf:86, entry:203.03, target:240.00, stopLoss:182.00, ret:'+18.2%', sector:'Semiconductors',updated:'27m ago' },
+  { ticker:'BABA', company:'Alibaba Group',  signal:'SELL', conf:73, entry:155.73, target:135.00, stopLoss:168.00, ret:'-13.3%', sector:'E-Commerce',    updated:'31m ago' },
+  { ticker:'JPM',  company:'JPMorgan Chase', signal:'HOLD', conf:62, entry:307.75, target:318.00, stopLoss:292.00, ret:'+3.3%',  sector:'Financials',    updated:'35m ago' },
+];
+
+// ── Per-ticker detail reasons ───────────────────────────────────────────────
+const signalDetails = {
+  NVDA: {
+    reasons: [
+      'AI accelerator demand accelerating with hyperscaler capex up 38% YoY.',
+      'Blackwell GPU ramp exceeding supply — backlog extends into H2 2025.',
+      'Data centre revenue growing 220% YoY; software (CUDA) moat widening.',
+      'Consensus EPS estimates revised up 15% in last 30 days.',
+    ],
+    risk: { level:'Medium', text:'Valuation stretched at 35× fwd P/E. Watch for demand softness from cloud capex slowdowns or export restriction escalation to China.' },
+    summary: 'NVDA remains the dominant pick-and-shovel play in the AI buildout. Near-term catalysts include Blackwell production ramp and upcoming GTC developer conference. HolyGrail AI assigns high conviction given multi-year tailwinds and pricing power.'
+  },
+  AAPL: {
+    reasons: [
+      'iPhone 16 upgrade cycle showing modest beat vs. expectations.',
+      'Services segment growing 12% YoY — high-margin flywheel intact.',
+      'Apple Intelligence (on-device AI) early reception positive in key markets.',
+      'Share buyback program ($90B) providing price floor support.',
+    ],
+    risk: { level:'Low', text:'China exposure (~18% of revenue) remains a geopolitical overhang. Antitrust scrutiny on App Store fees could pressure services margins.' },
+    summary: 'AAPL is range-bound pending a clearer AI monetisation story. The model rates it HOLD — strong fundamentals but limited near-term upside catalysts relative to current valuation. Wait for a pullback to the 180 support zone before adding.'
+  },
+  TSLA: {
+    reasons: [
+      'FSD v13 rollout showing step-change improvement in disengagement rates.',
+      'Cybercab robotaxi launch event confirmed for Q2 2025.',
+      'Energy storage segment (Megapack) growing 100%+ YoY — underappreciated.',
+      'Optimus humanoid robot demos attracting significant institutional attention.',
+    ],
+    risk: { level:'High', text:'Margin compression from aggressive EV price cuts. CEO distraction risk. Chinese EV competition (BYD) intensifying in TSLA\'s core segments.' },
+    summary: 'TSLA\'s short-term story is volatile, but the AI and energy diversification thesis is gaining traction. HolyGrail AI rates BUY on the 3–6 month horizon driven by FSD monetisation optionality and robotaxi narrative re-rating potential.'
+  },
+  AMZN: {
+    reasons: [
+      'AWS revenue reaccelerating — cloud backlog at record $189B.',
+      'Operating margin expansion from logistics network optimisation (+420 bps YoY).',
+      'Advertising segment growing 27% YoY, now the 3rd-largest digital ad platform.',
+      'AI inference demand benefiting AWS Bedrock and custom silicon (Trainium).',
+    ],
+    risk: { level:'Low', text:'Regulatory scrutiny on AWS market dominance and retail practices. Macroeconomic softness could pressure consumer discretionary spending.' },
+    summary: 'AMZN is firing on all cylinders with AWS reaccelerating and margins structurally improving. AI workloads are incremental tailwinds to an already-recovering cloud cycle. HolyGrail AI rates this a high-conviction BUY with strong risk/reward at current levels.'
+  },
+  MSFT: {
+    reasons: [
+      'Copilot enterprise penetration growing but monetisation slower than forecast.',
+      'Azure cloud growing 31% YoY; on-track for AI infrastructure targets.',
+      'Gaming segment (Activision integration) showing early synergy signs.',
+      'Valuation at 30× fwd P/E leaves limited margin of safety near-term.',
+    ],
+    risk: { level:'Low', text:'AI Copilot ROI scrutiny from enterprise customers. Heavy capex cycle ($80B in FY25) could pressure free cash flow in the near term.' },
+    summary: 'MSFT is a quality compounder but the AI monetisation story is taking longer to materialise in EPS than the market hoped. HolyGrail AI rates HOLD — strong business, but wait for a better entry point or evidence of Copilot revenue acceleration.'
+  },
+  META: {
+    reasons: [
+      'Threads hitting 300M MAU — opens new advertising inventory runway.',
+      'Llama 4 open-source release driving developer ecosystem loyalty.',
+      'Ad efficiency gains from AI-powered Advantage+ platform driving ROAS uplift.',
+      'Reality Labs losses narrowing — Quest 3S outperforming hardware forecasts.',
+    ],
+    risk: { level:'Medium', text:'Regulatory risk in EU (DSA compliance costs). Potential advertiser boycotts remain a low-probability but high-impact tail risk. Heavy AI capex ($60B in FY25).' },
+    summary: 'META\'s advertising engine is humming at peak efficiency thanks to AI-driven targeting. Threads growth and Llama ecosystem provide long-term optionality. HolyGrail AI rates BUY with high confidence — the combination of earnings growth and AI narrative makes this one of the most compelling large-cap setups.'
+  },
+  GOOGL: {
+    reasons: [
+      'Search market share stable despite AI challenger pressure — 91.4% globally.',
+      'YouTube ad revenue inflecting higher with Connected TV viewership gains.',
+      'Gemini Pro 2.0 receiving strong developer reception; closing gap with GPT-4.',
+      'Waymo robotaxi commercialisation milestone — 150K+ paid rides/week in SF.',
+    ],
+    risk: { level:'Medium', text:'DOJ antitrust remedies (forced divestiture of Chrome/Android) represent a significant tail risk. AI search disruption from Perplexity/OpenAI long-term.' },
+    summary: 'GOOGL is undervalued relative to its AI infrastructure assets and Waymo optionality. The DOJ overhang is weighing on valuation, creating a reasonable entry point. HolyGrail AI rates BUY based on sum-of-parts analysis showing ~13% upside to fair value.'
+  },
+  AMD: {
+    reasons: [
+      'MI300X GPU demand from hyperscalers materially exceeding supply.',
+      'EPYC server CPU taking share from Intel — data centre revenue up 69% YoY.',
+      'AI software stack (ROCm 6.2) narrowing CUDA compatibility gap.',
+      'Pipeline visibility improved — $5B+ in AI GPU orders confirmed for FY25.',
+    ],
+    risk: { level:'Medium', text:'NVDA\'s CUDA moat remains significant. Customer concentration risk (Microsoft, Meta account for ~40% of AI GPU revenue). Export restrictions on China sales.' },
+    summary: 'AMD is the most credible challenger to NVDA in the AI GPU market and is taking real server CPU share from Intel. HolyGrail AI rates BUY with strong conviction — multiple re-rating catalysts ahead as MI300X ramp accelerates through 2025.'
+  },
+  BABA: {
+    reasons: [
+      'Chinese consumer spending remains subdued — JD.com confirming same trend.',
+      'Intensifying domestic competition from PDD (Temu/Pinduoduo) and ByteDance.',
+      'Cloud division growth decelerating from 12% to 7% QoQ in latest print.',
+      'Geopolitical ADR delisting risk re-elevated following US trade tensions.',
+    ],
+    risk: { level:'High', text:'Regulatory environment remains unpredictable under CCP oversight. ADR structure introduces additional risk vs holding HK-listed shares. USD/CNY currency headwinds.' },
+    summary: 'BABA\'s fundamental story is deteriorating at a time when macro headwinds in China are intensifying. The SELL signal reflects a bearish near-term outlook driven by competitive pressure and geopolitical uncertainty. HolyGrail AI sees limited near-term catalysts for re-rating.'
+  },
+  JPM: {
+    reasons: [
+      'Net interest margin pressure emerging as Fed rate cuts accelerate.',
+      'Investment banking fees recovering (+22% QoQ) but priced into current valuation.',
+      'Credit card delinquency rates rising modestly — consumer credit quality watch.',
+      'Trading revenue strong but likely to normalise in H2 2025.',
+    ],
+    risk: { level:'Low', text:'Recession risk could pressure loan loss provisions. Commercial real estate exposure manageable but monitored closely. Regulatory capital requirements under Basel III endgame.' },
+    summary: 'JPM is a high-quality financial franchise but faces NIM headwinds from rate cuts and credit normalisation. At current valuation (1.9× book), upside is limited relative to the risk profile. HolyGrail AI rates HOLD — solid defensive position but not a near-term catalyst story.'
+  },
+};
+
+const topPerformers = [
+  { ticker:'AMD',  name:'Advanced Micro Devices', ret:'+34.2%', date:'Jan 15 – Feb 19', sparks:[3,5,4,7,6,9,8,10,9,12] },
+  { ticker:'META', name:'Meta Platforms',          ret:'+28.7%', date:'Jan 08 – Feb 14', sparks:[4,4,6,5,8,7,9,9,11,10] },
+  { ticker:'NVDA', name:'NVIDIA Corporation',       ret:'+22.1%', date:'Feb 01 – Feb 18', sparks:[5,6,7,6,8,9,10,11,10,13] },
+];
+
+// Sort state
+let sortCol = null;
+let sortDir = 'asc';
+let activeFilter = 'ALL';
+let activeRow = null;
+
+const signalOrder = { BUY: 1, HOLD: 2, SELL: 3 };
+
+function getSortValue(s, col) {
+  if (col === 'ticker') return s.ticker;
+  if (col === 'signal') return signalOrder[s.signal];
+  if (col === 'conf')   return s.conf;
+  if (col === 'entry')  return s.entry;
+  return 0;
+}
+
+function sortBy(col, th) {
+  if (sortCol === col) {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  } else {
+    sortCol = col;
+    sortDir = 'asc';
+  }
+  document.querySelectorAll('thead th').forEach(h => h.classList.remove('sort-asc', 'sort-desc'));
+  th.classList.add(sortDir === 'asc' ? 'sort-asc' : 'sort-desc');
+  renderTable(activeFilter);
+}
+
+function renderTable(filter = 'ALL') {
+  activeFilter = filter;
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+
+  let rows = filter === 'ALL' ? [...signals] : signals.filter(s => s.signal === filter);
+
+  if (sortCol) {
+    rows.sort((a, b) => {
+      const av = getSortValue(a, sortCol);
+      const bv = getSortValue(b, sortCol);
+      if (typeof av === 'string') return sortDir === 'asc' ? av.localeCompare(bv) : bv.localeCompare(av);
+      return sortDir === 'asc' ? av - bv : bv - av;
+    });
+  }
+
+  rows.forEach(s => {
+    const isUp = !s.ret.startsWith('-');
+    const confClass = s.conf >= 80 ? 'bar-high' : s.conf >= 65 ? 'bar-mid' : 'bar-low';
+    const sigClass  = s.signal === 'BUY' ? 'signal-buy' : s.signal === 'SELL' ? 'signal-sell' : 'signal-hold';
+    const retClass  = isUp ? 'up' : 'down';
+    const icon      = s.signal === 'BUY' ? '▲' : s.signal === 'SELL' ? '▼' : '●';
+    const tr = document.createElement('tr');
+    tr.setAttribute('data-ticker', s.ticker);
+    tr.style.cursor = 'pointer';
+    tr.innerHTML = `
+      <td>
+        <div class="ticker ticker-link">${s.ticker}</div>
+        <div class="company">${s.company}</div>
+      </td>
+      <td><span class="signal-badge ${sigClass}">${icon} ${s.signal}</span></td>
+      <td>
+        <div class="confidence-bar">
+          <div class="bar-track"><div class="bar-fill ${confClass}" style="width:${s.conf}%"></div></div>
+          <span class="conf-num">${s.conf}%</span>
+        </div>
+      </td>
+      <td class="price">$${s.entry.toFixed(2)}</td>
+      <td class="price">$${s.target.toFixed(2)}</td>
+      <td class="price" style="color:var(--red)">$${s.stopLoss.toFixed(2)}</td>
+      <td class="return-val ${retClass}">${s.ret}</td>
+      <td><span class="sector-tag">${s.sector}</span></td>
+      <td style="font-size:0.75rem;color:var(--muted)">${s.updated}</td>
+    `;
+    tr.addEventListener('click', () => openDetail(s.ticker, tr));
+    tbody.appendChild(tr);
+  });
+}
+
+function filterSignals(type, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  closeDetail();
+  renderTable(type);
+}
+
+// ── Detail panel ─────────────────────────────────────────────────────────────
+function openDetail(ticker, row) {
+  const s = signals.find(x => x.ticker === ticker);
+  const d = signalDetails[ticker];
+  if (!s || !d) return;
+
+  const panel = document.getElementById('detailPanel');
+  const isUp  = !s.ret.startsWith('-');
+  const sigLC = s.signal.toLowerCase();
+
+  // Highlight active row
+  if (activeRow) activeRow.classList.remove('active-row');
+  activeRow = row;
+  row.classList.add('active-row');
+
+  // Top bar
+  document.getElementById('dpTicker').textContent  = s.ticker;
+  document.getElementById('dpCompany').textContent = s.company;
+  const pill = document.getElementById('dpSignalPill');
+  pill.className = `detail-signal-pill ${sigLC}`;
+  const icons = { BUY:'▲', SELL:'▼', HOLD:'●' };
+  pill.textContent = `${icons[s.signal]} ${s.signal}`;
+
+  document.getElementById('dpConf').textContent   = s.conf + '%';
+  document.getElementById('dpConf').className     = 'detail-meta-value ' + (s.conf >= 80 ? 'up' : s.conf >= 65 ? 'neutral' : 'down');
+  document.getElementById('dpEntry').textContent  = '$' + s.entry.toFixed(2);
+  document.getElementById('dpTarget').textContent = '$' + s.target.toFixed(2);
+  const retEl = document.getElementById('dpRet');
+  retEl.textContent  = s.ret;
+  retEl.className    = 'detail-meta-value ' + (isUp ? 'up' : 'down');
+  document.getElementById('dpSector').textContent = s.sector;
+
+  // Panel colour class
+  panel.className = 'detail-panel ' + sigLC + '-panel';
+
+  // Column 1 — reasons
+  const col1Title = document.getElementById('dpCol1Title');
+  const colEl1 = document.getElementById('dpCol1');
+  col1Title.textContent = s.signal === 'BUY' ? 'Why Buy' : s.signal === 'SELL' ? 'Why Sell' : 'Why Hold';
+  colEl1.className = 'detail-section ' + (s.signal === 'SELL' ? 'sell-sec' : s.signal === 'HOLD' ? 'hold-sec' : '');
+
+  const iconClass = s.signal === 'BUY' ? 'ri-buy' : s.signal === 'SELL' ? 'ri-sell' : 'ri-hold';
+  const iconChar  = s.signal === 'BUY' ? '▲' : s.signal === 'SELL' ? '▼' : '●';
+  const reasonsEl = document.getElementById('dpReasons');
+  reasonsEl.innerHTML = d.reasons.map(r => `
+    <div class="reason-item">
+      <span class="reason-icon ${iconClass}">${iconChar}</span>
+      <span>${r}</span>
+    </div>`).join('');
+
+  // Column 2 — risk
+  const riskLevel = d.risk.level.toLowerCase();
+  document.getElementById('dpRisk').innerHTML = `
+    <span class="risk-tag risk-${riskLevel}">${d.risk.level} Risk</span>
+    <div class="ai-summary" style="opacity:0;transition:opacity 0.4s ease 0.3s">${d.risk.text}</div>
+  `;
+
+  // Column 3 — AI summary
+  document.getElementById('dpSummary').textContent = d.summary;
+
+  // Open panel and scroll into view
+  panel.classList.add('open');
+  setTimeout(() => {
+    // Re-enable opacity on risk text (open class triggers it on .ai-summary globally)
+    const riskText = document.querySelector('#dpRisk .ai-summary');
+    if (riskText) riskText.style.opacity = '1';
+  }, 10);
+
+  setTimeout(() => {
+    document.getElementById('detailPanel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }, 80);
+}
+
+function closeDetail() {
+  const panel = document.getElementById('detailPanel');
+  panel.classList.remove('open');
+  if (activeRow) { activeRow.classList.remove('active-row'); activeRow = null; }
+}
+
+function renderTopPerformers() {
+  const container = document.getElementById('topPerf');
+  topPerformers.forEach(p => {
+    const isUp = p.ret.startsWith('+');
+    const maxSpark = Math.max(...p.sparks);
+    const div = document.createElement('div');
+    div.className = 'perf-item';
+    div.innerHTML = `
+      <div>
+        <div class="perf-ticker">${p.ticker}</div>
+        <div class="perf-name">${p.name}</div>
+      </div>
+      <div class="sparkline">
+        ${p.sparks.map(v => `<div class="spark-bar" style="height:${Math.round(v/maxSpark*100)}%;background:${isUp?'var(--green)':'var(--red)'}"></div>`).join('')}
+      </div>
+      <div class="perf-right">
+        <div class="perf-ret ${isUp?'up':'down'}">${p.ret}</div>
+        <div class="perf-date">${p.date}</div>
+      </div>
+    `;
+    container.appendChild(div);
+  });
+}
+
+let perfChartInstance = null;
+
+function renderChart(days = 90) {
+  // Destroy existing chart before re-rendering
+  if (perfChartInstance) {
+    perfChartInstance.destroy();
+    perfChartInstance = null;
+  }
+
+  const labels = [];
+  const holygrail = [], sp500 = [], bnh = [];
+  let hg = 100, sp = 100, bh = 100;
+  const step = days <= 90 ? 3 : 7; // 3-day steps for 90D, weekly for 1Y
+  for (let i = days; i >= 0; i -= step) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    labels.push(d.toLocaleDateString('en-US', { month:'short', day:'numeric' }));
+    hg += (Math.random() - 0.35) * (days <= 90 ? 3.5 : 2.2);
+    sp += (Math.random() - 0.44) * (days <= 90 ? 2.2 : 1.5);
+    bh += (Math.random() - 0.46) * (days <= 90 ? 1.8 : 1.2);
+    holygrail.push(Math.max(75, hg));
+    sp500.push(Math.max(75, sp));
+    bnh.push(Math.max(75, bh));
+  }
+
+  const ctx = document.getElementById('perfChart').getContext('2d');
+  perfChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label:'HolyGrail AI', data:holygrail, borderColor:'#00e5ff', backgroundColor:'rgba(0,229,255,0.06)', borderWidth:2, pointRadius:0, fill:true, tension:0.4 },
+        { label:'S&P 500',      data:sp500,     borderColor:'#7c3aed', backgroundColor:'rgba(124,58,237,0.05)', borderWidth:2, pointRadius:0, fill:false, tension:0.4 },
+        { label:'Buy & Hold',   data:bnh,       borderColor:'#5a7a9a', borderWidth:1.5, borderDash:[4,4], pointRadius:0, fill:false, tension:0.4 }
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false,
+      animation: { duration: 600, easing: 'easeInOutQuart' },
+      interaction:{ mode:'index', intersect:false },
+      plugins:{
+        legend:{ display:false },
+        tooltip:{ backgroundColor:'#111d30', borderColor:'#1e3050', borderWidth:1, titleColor:'#e2eaf5', bodyColor:'#5a7a9a',
+          callbacks:{ label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}` }
+        }
+      },
+      scales:{
+        x:{ grid:{ color:'rgba(30,48,80,0.4)', drawBorder:false }, ticks:{ color:'#5a7a9a', font:{ size:9, family:'Space Mono' }, maxTicksLimit: days <= 90 ? 8 : 12 } },
+        y:{ grid:{ color:'rgba(30,48,80,0.4)', drawBorder:false }, ticks:{ color:'#5a7a9a', font:{ size:9, family:'Space Mono' }, callback: v => v.toFixed(0) } }
+      }
+    }
+  });
+}
+
+function switchChartPeriod(days, btn) {
+  // Update active button
+  document.querySelectorAll('#chartFilterRow .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  // Update label
+  document.getElementById('chartPeriodLabel').textContent = days <= 90 ? '90D' : '1Y';
+  // Re-render chart
+  renderChart(days);
+}
+
+
+// ── Tab switching ─────────────────────────────────────────────────────────────
+let allocChartInstance = null;
+let backtestChartInstance = null;
+
+let whalesRendered = false;
+
+function switchTab(tab, btn) {
+  // Update nav pills
+  document.querySelectorAll('.nav-pill').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+
+  // Hide all tab pages, show selected
+  document.querySelectorAll('.tab-page').forEach(p => p.style.display = 'none');
+  const target = document.getElementById('tab-' + tab);
+  target.style.display = 'block';
+
+  // Close detail panel when switching away from signals
+  if (tab !== 'signals') closeDetail();
+
+  // Render secondary charts/content on first visit
+  if (tab === 'portfolio') renderAllocChart();
+  if (tab === 'backtest')  renderBacktestChart(5);
+  if (tab === 'whales' && !whalesRendered) {
+    renderWhaleGrid();
+    renderConsensusTable();
+    whalesRendered = true;
+  }
+}
+
+function renderAllocChart() {
+  if (allocChartInstance) return; // already rendered
+  const ctx = document.getElementById('allocChart').getContext('2d');
+  allocChartInstance = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: ['Technology', 'EV/Auto', 'E-Commerce', 'Financials', 'Social Media'],
+      datasets: [{
+        data: [48, 19, 18, 8, 7],
+        backgroundColor: ['#00e5ff','#7c3aed','#00e676','#ffd740','#ff1744'],
+        borderColor: '#0d1525',
+        borderWidth: 3,
+        hoverOffset: 8,
+      }]
+    },
+    options: {
+      responsive: false,
+      cutout: '68%',
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#111d30', borderColor: '#1e3050', borderWidth: 1,
+          titleColor: '#e2eaf5', bodyColor: '#5a7a9a',
+          callbacks: { label: ctx => ` ${ctx.label}: ${ctx.parsed}%` }
+        }
+      }
+    }
+  });
+}
+
+function renderBacktestChart(years = 5) {
+  if (backtestChartInstance) {
+    backtestChartInstance.destroy();
+    backtestChartInstance = null;
+  }
+
+  const months = years * 12;
+  // Seed data deterministically by years so each period looks distinct
+  const seeds = { 5: [0.3, 0.44], 3: [0.32, 0.43], 1: [0.28, 0.46] };
+  const [hBias, bBias] = seeds[years] || seeds[5];
+
+  const labels = [];
+  const holy = [], bench = [];
+  let h = 100, b = 100;
+
+  // Use weekly steps for 1Y, monthly for 3Y/5Y
+  const useWeeks = years === 1;
+  const steps = useWeeks ? years * 52 : months;
+
+  for (let i = steps; i >= 0; i--) {
+    const d = new Date();
+    if (useWeeks) {
+      d.setDate(d.getDate() - i * 7);
+      labels.push(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }));
+    } else {
+      d.setMonth(d.getMonth() - i);
+      labels.push(d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' }));
+    }
+
+    const vol = useWeeks ? 2.8 : 9;
+    const bVol = useWeeks ? 1.5 : 4.5;
+    h += (Math.random() - hBias) * vol;
+    b += (Math.random() - bBias) * bVol;
+    holy.push(Math.max(60, h));
+    bench.push(Math.max(60, b));
+  }
+
+  // Compute summary stats for this period
+  const holyReturn = ((holy[holy.length-1] - 100)).toFixed(1);
+  const benchReturn = ((bench[bench.length-1] - 100)).toFixed(1);
+
+  const ctx = document.getElementById('backtestChart').getContext('2d');
+  backtestChartInstance = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        { label:'HolyGrail AI', data:holy,  borderColor:'#00e5ff', backgroundColor:'rgba(0,229,255,0.07)', borderWidth:2, pointRadius:0, fill:true,  tension:0.4 },
+        { label:'S&P 500',      data:bench, borderColor:'#7c3aed', backgroundColor:'rgba(124,58,237,0.04)', borderWidth:2, pointRadius:0, fill:false, tension:0.4 }
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 600, easing: 'easeInOutQuart' },
+      interaction: { mode:'index', intersect:false },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#111d30', borderColor: '#1e3050', borderWidth: 1,
+          titleColor: '#e2eaf5', bodyColor: '#5a7a9a',
+          callbacks: { label: ctx => ` ${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}` }
+        }
+      },
+      scales: {
+        x: { grid:{ color:'rgba(30,48,80,0.4)', drawBorder:false }, ticks:{ color:'#5a7a9a', font:{ size:9, family:'Space Mono' }, maxTicksLimit: useWeeks ? 12 : 14 } },
+        y: { grid:{ color:'rgba(30,48,80,0.4)', drawBorder:false }, ticks:{ color:'#5a7a9a', font:{ size:9, family:'Space Mono' }, callback: v => v.toFixed(0) } }
+      }
+    }
+  });
+
+  // Update mini stats below chart
+  const statsEl = document.getElementById('backtestMiniStats');
+  if (statsEl) {
+    const holyClass = holyReturn >= 0 ? 'up' : 'down';
+    const benchClass = benchReturn >= 0 ? 'up' : 'down';
+    const alpha = (holyReturn - benchReturn).toFixed(1);
+    const alphaClass = alpha >= 0 ? 'up' : 'down';
+    statsEl.innerHTML = `
+      <div style="display:flex;gap:24px;padding:12px 20px;border-top:1px solid var(--border);font-size:0.8rem">
+        <span style="color:var(--muted)">HolyGrail AI</span>
+        <span class="${holyClass}" style="font-family:'Space Mono',monospace;font-weight:700">${holyReturn >= 0 ? '+' : ''}${holyReturn}%</span>
+        <span style="color:var(--muted);margin-left:8px">S&P 500</span>
+        <span class="${benchClass}" style="font-family:'Space Mono',monospace;font-weight:700">${benchReturn >= 0 ? '+' : ''}${benchReturn}%</span>
+        <span style="color:var(--muted);margin-left:8px">Alpha</span>
+        <span class="${alphaClass}" style="font-family:'Space Mono',monospace;font-weight:700">${alpha >= 0 ? '+' : ''}${alpha}%</span>
+      </div>`;
+  }
+}
+
+function switchBacktestPeriod(years, btn) {
+  document.querySelectorAll('#backtestFilterRow .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  const labels = { 1: '1Y Backtest', 3: '3Y Backtest', 5: '5Y Backtest' };
+  document.getElementById('backtestPeriodLabel').textContent = labels[years];
+  renderBacktestChart(years);
+}
+
+
+// ── WHALE DATA ───────────────────────────────────────────────────────────────
+const whaleData = [
+  {
+    id: 'buffett',
+    name: 'Warren Buffett',
+    fund: 'Berkshire Hathaway',
+    aum: '$347B',
+    emoji: '🦁',
+    color: '#f59e0b',
+    holdings: [
+      { rank:1, ticker:'AAPL', name:'Apple Inc',           weight:'44.2%', action:'HOLD',   date:'Q3 2024' },
+      { rank:2, ticker:'BAC',  name:'Bank of America',     weight:'9.8%',  action:'TRIM',   date:'Q4 2024' },
+      { rank:3, ticker:'AXP',  name:'American Express',    weight:'8.4%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:4, ticker:'KO',   name:'Coca-Cola',           weight:'7.1%',  action:'HOLD',   date:'Q2 2024' },
+      { rank:5, ticker:'CVX',  name:'Chevron',             weight:'5.9%',  action:'TRIM',   date:'Q4 2024' },
+      { rank:6, ticker:'OXY',  name:'Occidental Petrol.',  weight:'4.8%',  action:'BUY',    date:'Q4 2024' },
+      { rank:7, ticker:'MCO',  name:'Moody\'s Corp',       weight:'2.7%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:8, ticker:'DVA',  name:'DaVita Inc',          weight:'1.4%',  action:'HOLD',   date:'Q2 2024' },
+      { rank:9, ticker:'VRSN', name:'VeriSign',            weight:'1.3%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:10,ticker:'AMZN', name:'Amazon',              weight:'0.9%',  action:'HOLD',   date:'Q2 2024' },
+    ]
+  },
+  {
+    id: 'icahn',
+    name: 'Carl Icahn',
+    fund: 'Icahn Enterprises',
+    aum: '$20B',
+    emoji: '🦅',
+    color: '#ef4444',
+    holdings: [
+      { rank:1, ticker:'IEP',  name:'Icahn Enterprises',  weight:'18.4%', action:'HOLD',   date:'Q3 2024' },
+      { rank:2, ticker:'CVR',  name:'CVR Energy',         weight:'14.2%', action:'HOLD',   date:'Q3 2024' },
+      { rank:3, ticker:'BKT',  name:'BlackRock Term Trust',weight:'7.3%', action:'BUY',    date:'Q4 2024' },
+      { rank:4, ticker:'HTZ',  name:'Hertz Global',       weight:'6.8%',  action:'TRIM',   date:'Q4 2024' },
+      { rank:5, ticker:'SWX',  name:'Southwest Gas',      weight:'5.9%',  action:'HOLD',   date:'Q2 2024' },
+      { rank:6, ticker:'PBF',  name:'PBF Logistics',      weight:'5.1%',  action:'BUY',    date:'Q4 2024' },
+      { rank:7, ticker:'NAV',  name:'Navistar Intl',      weight:'4.4%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:8, ticker:'CVI',  name:'CVR Partners',       weight:'3.7%',  action:'HOLD',   date:'Q2 2024' },
+      { rank:9, ticker:'ICAD', name:'iCAD Inc',           weight:'2.1%',  action:'HOLD',   date:'Q2 2024' },
+      { rank:10,ticker:'FCX',  name:'Freeport-McMoRan',   weight:'1.6%',  action:'BUY',    date:'Q4 2024' },
+    ]
+  },
+  {
+    id: 'ackman',
+    name: 'Bill Ackman',
+    fund: 'Pershing Square',
+    aum: '$18B',
+    emoji: '🎯',
+    color: '#8b5cf6',
+    holdings: [
+      { rank:1, ticker:'HLT',  name:'Hilton Worldwide',   weight:'19.2%', action:'HOLD',   date:'Q3 2024' },
+      { rank:2, ticker:'QSR',  name:'Restaurant Brands',  weight:'16.8%', action:'HOLD',   date:'Q3 2024' },
+      { rank:3, ticker:'CMG',  name:'Chipotle Mexican',   weight:'14.3%', action:'HOLD',   date:'Q3 2024' },
+      { rank:4, ticker:'GOOGL',name:'Alphabet Inc',       weight:'12.7%', action:'BUY',    date:'Q4 2024' },
+      { rank:5, ticker:'CP',   name:'Canadian Pacific',   weight:'11.4%', action:'HOLD',   date:'Q2 2024' },
+      { rank:6, ticker:'LOW',  name:'Lowe\'s Companies',  weight:'10.2%', action:'BUY',    date:'Q4 2024' },
+      { rank:7, ticker:'HHH',  name:'Howard Hughes',      weight:'6.8%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:8, ticker:'STZ',  name:'Constellation Brand',weight:'5.1%',  action:'TRIM',   date:'Q4 2024' },
+      { rank:9, ticker:'NFLX', name:'Netflix Inc',        weight:'3.4%',  action:'BUY',    date:'Q4 2024' },
+      { rank:10,ticker:'MKL',  name:'Markel Group',       weight:'0.1%',  action:'HOLD',   date:'Q2 2024' },
+    ]
+  },
+  {
+    id: 'klarman',
+    name: 'Seth Klarman',
+    fund: 'Baupost Group',
+    aum: '$27B',
+    emoji: '📚',
+    color: '#06b6d4',
+    holdings: [
+      { rank:1, ticker:'RPRX', name:'Royalty Pharma',     weight:'21.4%', action:'BUY',    date:'Q4 2024' },
+      { rank:2, ticker:'PRGO', name:'Perrigo Company',    weight:'14.7%', action:'HOLD',   date:'Q3 2024' },
+      { rank:3, ticker:'VSAT', name:'ViaSat Inc',         weight:'11.2%', action:'TRIM',   date:'Q4 2024' },
+      { rank:4, ticker:'STLA', name:'Stellantis NV',      weight:'8.6%',  action:'BUY',    date:'Q4 2024' },
+      { rank:5, ticker:'IAC',  name:'IAC Inc',            weight:'7.3%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:6, ticker:'SPCE', name:'Virgin Galactic',    weight:'5.8%',  action:'HOLD',   date:'Q2 2024' },
+      { rank:7, ticker:'EW',   name:'Edwards Lifesci.',   weight:'4.4%',  action:'BUY',    date:'Q4 2024' },
+      { rank:8, ticker:'LBTYA',name:'Liberty Global A',   weight:'3.9%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:9, ticker:'EB',   name:'Eventbrite Inc',     weight:'2.1%',  action:'HOLD',   date:'Q2 2024' },
+      { rank:10,ticker:'AVAL', name:'Grupo Aval',         weight:'1.2%',  action:'TRIM',   date:'Q4 2024' },
+    ]
+  },
+  {
+    id: 'marks',
+    name: 'Howard Marks',
+    fund: 'Oaktree Capital',
+    aum: '$193B',
+    emoji: '🏔️',
+    color: '#10b981',
+    holdings: [
+      { rank:1, ticker:'OAK',  name:'Oaktree Capital',    weight:'22.1%', action:'HOLD',   date:'Q3 2024' },
+      { rank:2, ticker:'BRSP', name:'Broadstone Net Lease',weight:'14.3%',action:'BUY',    date:'Q4 2024' },
+      { rank:3, ticker:'KKR',  name:'KKR & Co',           weight:'11.8%', action:'BUY',    date:'Q4 2024' },
+      { rank:4, ticker:'APO',  name:'Apollo Global',      weight:'9.2%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:5, ticker:'BX',   name:'Blackstone Inc',     weight:'8.4%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:6, ticker:'ARES', name:'Ares Management',    weight:'6.7%',  action:'BUY',    date:'Q4 2024' },
+      { rank:7, ticker:'BAM',  name:'Brookfield Asset',   weight:'5.3%',  action:'HOLD',   date:'Q2 2024' },
+      { rank:8, ticker:'TPG',  name:'TPG Inc',            weight:'4.1%',  action:'BUY',    date:'Q4 2024' },
+      { rank:9, ticker:'CG',   name:'Carlyle Group',      weight:'3.2%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:10,ticker:'EQT',  name:'EQT Corporation',    weight:'2.1%',  action:'HOLD',   date:'Q3 2024' },
+    ]
+  },
+  {
+    id: 'tepper',
+    name: 'David Tepper',
+    fund: 'Appaloosa Management',
+    aum: '$14B',
+    emoji: '🐆',
+    color: '#f43f5e',
+    holdings: [
+      { rank:1, ticker:'AMZN', name:'Amazon',             weight:'14.8%', action:'BUY',    date:'Q4 2024' },
+      { rank:2, ticker:'META', name:'Meta Platforms',     weight:'13.4%', action:'BUY',    date:'Q4 2024' },
+      { rank:3, ticker:'GOOGL',name:'Alphabet Inc',       weight:'12.1%', action:'HOLD',   date:'Q3 2024' },
+      { rank:4, ticker:'MSFT', name:'Microsoft',          weight:'9.7%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:5, ticker:'NVDA', name:'NVIDIA Corp',        weight:'8.4%',  action:'BUY',    date:'Q4 2024' },
+      { rank:6, ticker:'BABA', name:'Alibaba Group',      weight:'6.2%',  action:'TRIM',   date:'Q4 2024' },
+      { rank:7, ticker:'JD',   name:'JD.com Inc',         weight:'4.8%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:8, ticker:'TCOM', name:'Trip.com Group',     weight:'4.1%',  action:'BUY',    date:'Q4 2024' },
+      { rank:9, ticker:'PDD',  name:'PDD Holdings',       weight:'3.6%',  action:'BUY',    date:'Q4 2024' },
+      { rank:10,ticker:'AAPL', name:'Apple Inc',          weight:'2.9%',  action:'HOLD',   date:'Q3 2024' },
+    ]
+  },
+  {
+    id: 'loeb',
+    name: 'Dan Loeb',
+    fund: 'Third Point LLC',
+    aum: '$11B',
+    emoji: '🎪',
+    color: '#3b82f6',
+    holdings: [
+      { rank:1, ticker:'DPST', name:'Direxion Banks Bull',weight:'11.7%', action:'BUY',    date:'Q4 2024' },
+      { rank:2, ticker:'PG',   name:'Procter & Gamble',   weight:'10.4%', action:'BUY',    date:'Q4 2024' },
+      { rank:3, ticker:'MSFT', name:'Microsoft',          weight:'9.8%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:4, ticker:'META', name:'Meta Platforms',     weight:'8.3%',  action:'BUY',    date:'Q4 2024' },
+      { rank:5, ticker:'WDC',  name:'Western Digital',    weight:'7.2%',  action:'BUY',    date:'Q4 2024' },
+      { rank:6, ticker:'GNRC', name:'Generac Holdings',   weight:'5.9%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:7, ticker:'BURL', name:'Burlington Stores',  weight:'5.1%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:8, ticker:'NFLX', name:'Netflix Inc',        weight:'4.4%',  action:'BUY',    date:'Q4 2024' },
+      { rank:9, ticker:'AMZN', name:'Amazon',             weight:'3.7%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:10,ticker:'GOOGL',name:'Alphabet Inc',       weight:'2.8%',  action:'BUY',    date:'Q4 2024' },
+    ]
+  },
+  {
+    id: 'peltz',
+    name: 'Nelson Peltz',
+    fund: 'Trian Fund Management',
+    aum: '$8B',
+    emoji: '⚔️',
+    color: '#a3e635',
+    holdings: [
+      { rank:1, ticker:'GE',   name:'GE Aerospace',       weight:'18.3%', action:'HOLD',   date:'Q3 2024' },
+      { rank:2, ticker:'DIS',  name:'Walt Disney Co',     weight:'16.7%', action:'TRIM',   date:'Q4 2024' },
+      { rank:3, ticker:'MDLZ', name:'Mondelez Intl',      weight:'14.2%', action:'HOLD',   date:'Q3 2024' },
+      { rank:4, ticker:'PEP',  name:'PepsiCo Inc',        weight:'12.8%', action:'BUY',    date:'Q4 2024' },
+      { rank:5, ticker:'WEN',  name:'Wendy\'s Company',   weight:'8.4%',  action:'HOLD',   date:'Q2 2024' },
+      { rank:6, ticker:'ULTA', name:'Ulta Beauty',        weight:'7.1%',  action:'BUY',    date:'Q4 2024' },
+      { rank:7, ticker:'FGEN', name:'FibroGen Inc',       weight:'5.6%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:8, ticker:'KFC',  name:'Yum! Brands',        weight:'4.3%',  action:'HOLD',   date:'Q2 2024' },
+      { rank:9, ticker:'JNPR', name:'Juniper Networks',   weight:'3.4%',  action:'TRIM',   date:'Q4 2024' },
+      { rank:10,ticker:'PNR',  name:'Pentair PLC',        weight:'2.1%',  action:'HOLD',   date:'Q2 2024' },
+    ]
+  },
+  {
+    id: 'mandel',
+    name: 'Stephen Mandel',
+    fund: 'Lone Pine Capital',
+    aum: '$16B',
+    emoji: '🌲',
+    color: '#fb923c',
+    holdings: [
+      { rank:1, ticker:'MSFT', name:'Microsoft',          weight:'16.4%', action:'HOLD',   date:'Q3 2024' },
+      { rank:2, ticker:'AMZN', name:'Amazon',             weight:'14.7%', action:'BUY',    date:'Q4 2024' },
+      { rank:3, ticker:'NVDA', name:'NVIDIA Corp',        weight:'12.3%', action:'BUY',    date:'Q4 2024' },
+      { rank:4, ticker:'UNH',  name:'UnitedHealth Group', weight:'9.8%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:5, ticker:'GOOGL',name:'Alphabet Inc',       weight:'8.2%',  action:'BUY',    date:'Q4 2024' },
+      { rank:6, ticker:'V',    name:'Visa Inc',           weight:'6.4%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:7, ticker:'MA',   name:'Mastercard Inc',     weight:'5.7%',  action:'HOLD',   date:'Q3 2024' },
+      { rank:8, ticker:'ADBE', name:'Adobe Inc',          weight:'4.3%',  action:'TRIM',   date:'Q4 2024' },
+      { rank:9, ticker:'CRM',  name:'Salesforce',         weight:'3.8%',  action:'BUY',    date:'Q4 2024' },
+      { rank:10,ticker:'SQ',   name:'Block Inc',          weight:'2.4%',  action:'BUY',    date:'Q4 2024' },
+    ]
+  },
+];
+
+// Consensus top 10 data
+const consensusStocks = [
+  { ticker:'AMZN', company:'Amazon.com',        count:4, holders:['Buffett','Tepper','Loeb','Mandel'],  avgWeight:'8.5%',  lastBuy:'Q4 2024', signal:'BUY'  },
+  { ticker:'MSFT', company:'Microsoft Corp',     count:3, holders:['Tepper','Loeb','Mandel'],            avgWeight:'12.0%', lastBuy:'Q4 2024', signal:'BUY'  },
+  { ticker:'GOOGL',company:'Alphabet Inc',       count:4, holders:['Ackman','Tepper','Loeb','Mandel'],  avgWeight:'9.5%',  lastBuy:'Q4 2024', signal:'BUY'  },
+  { ticker:'META', company:'Meta Platforms',     count:3, holders:['Tepper','Loeb','Ackman'],           avgWeight:'11.4%', lastBuy:'Q4 2024', signal:'BUY'  },
+  { ticker:'NVDA', company:'NVIDIA Corp',        count:3, holders:['Tepper','Mandel','Ackman'],         avgWeight:'10.4%', lastBuy:'Q4 2024', signal:'BUY'  },
+  { ticker:'AAPL', company:'Apple Inc',          count:2, holders:['Buffett','Tepper'],                 avgWeight:'23.6%', lastBuy:'Q3 2024', signal:'HOLD' },
+  { ticker:'NFLX', company:'Netflix Inc',        count:2, holders:['Ackman','Loeb'],                   avgWeight:'3.9%',  lastBuy:'Q4 2024', signal:'BUY'  },
+  { ticker:'OXY',  company:'Occidental Petrol.', count:1, holders:['Buffett'],                          avgWeight:'4.8%',  lastBuy:'Q4 2024', signal:'BUY'  },
+  { ticker:'BABA', company:'Alibaba Group',      count:1, holders:['Tepper'],                           avgWeight:'6.2%',  lastBuy:'Q4 2024', signal:'SELL' },
+  { ticker:'PEP',  company:'PepsiCo Inc',        count:1, holders:['Peltz'],                            avgWeight:'12.8%', lastBuy:'Q4 2024', signal:'HOLD' },
+];
+
+let activeWhaleFilter = 'all';
+
+function renderWhaleGrid(filter = 'all') {
+  activeWhaleFilter = filter;
+  const grid = document.getElementById('whaleGrid');
+  grid.innerHTML = '';
+  const toRender = filter === 'all' ? whaleData : whaleData.filter(w => w.id === filter);
+
+  toRender.forEach(whale => {
+    const card = document.createElement('div');
+    card.className = 'whale-card';
+    card.innerHTML = `
+      <div class="whale-card-top">
+        <div class="whale-avatar" style="background:${whale.color}22;border-color:${whale.color}55;color:${whale.color}">${whale.emoji}</div>
+        <div>
+          <div class="whale-name">${whale.name}</div>
+          <div class="whale-fund">${whale.fund}</div>
+        </div>
+        <div class="whale-aum">
+          <div class="whale-aum-val">${whale.aum}</div>
+          <div class="whale-aum-label">AUM</div>
+        </div>
+      </div>
+      <div class="whale-holdings">
+        ${whale.holdings.map(h => {
+          const ac = h.action === 'BUY' ? 'buy-action' : h.action === 'TRIM' ? 'sell-action' : 'hold-action';
+          const ai = h.action === 'BUY' ? '▲' : h.action === 'TRIM' ? '▼' : '●';
+          return `
+          <div class="whale-holding-row">
+            <div class="whale-holding-left">
+              <span class="whale-rank">${h.rank}</span>
+              <div>
+                <div class="whale-hticker">${h.ticker}</div>
+                <div class="whale-hname">${h.name}</div>
+              </div>
+            </div>
+            <div class="whale-holding-right">
+              <span class="whale-weight">${h.weight}</span>
+              <span class="whale-last-buy ${ac}">${ai} ${h.action} ${h.date}</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    `;
+    grid.appendChild(card);
+  });
+}
+
+function renderConsensusTable() {
+  const tbody = document.getElementById('consensusBody');
+  tbody.innerHTML = '';
+  consensusStocks.forEach((s, i) => {
+    const sigClass  = s.signal === 'BUY' ? 'signal-buy' : s.signal === 'SELL' ? 'signal-sell' : 'signal-hold';
+    const sigIcon   = s.signal === 'BUY' ? '▲' : s.signal === 'SELL' ? '▼' : '●';
+    const heatClass = s.count >= 4 ? 'heat-5' : s.count === 3 ? 'heat-4' : s.count === 2 ? 'heat-3' : 'heat-2';
+    const holderDots = s.holders.map(h => {
+      const w = whaleData.find(x => x.name.split(' ').pop() === h || x.name.includes(h));
+      const col = w ? w.color : '#5a7a9a';
+      return `<span title="${h}" style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${col};margin-right:3px"></span>`;
+    }).join('');
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="color:var(--muted);font-family:'Space Mono',monospace;font-size:0.8rem">${i+1}</td>
+      <td><div class="ticker">${s.ticker}</div></td>
+      <td style="font-size:0.82rem">${s.company}</td>
+      <td><span class="heatmap-cell ${heatClass}">${s.count} / 9</span></td>
+      <td>${holderDots}<span style="font-size:0.72rem;color:var(--muted);margin-left:4px">${s.holders.join(', ')}</span></td>
+      <td class="price">${s.avgWeight}</td>
+      <td style="font-size:0.75rem;color:var(--muted)">${s.lastBuy}</td>
+      <td><span class="signal-badge ${sigClass}">${sigIcon} ${s.signal}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function filterWhales(id, btn) {
+  document.querySelectorAll('.whale-filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderWhaleGrid(id);
+}
+
+  // Expose to window for inline onclick handlers
+  window.switchTab            = switchTab;
+  window.sortBy               = sortBy;
+  window.filterSignals        = filterSignals;
+  window.switchChartPeriod    = switchChartPeriod;
+  window.switchBacktestPeriod = switchBacktestPeriod;
+  window.closeDetail          = closeDetail;
+  window.filterWhales         = filterWhales;
+  window.sortWatchlist        = sortWatchlist;
+
+  // Run all init renders
+  renderTable();
+  renderTopPerformers();
+  renderChart();
+  renderWatchlist(watchlistData);
+  } // end init()
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+</script>
+</body>
+</html>
